@@ -1,0 +1,9 @@
+[project]
+name = "evolutionary-algorithms-project"
+version = "0.1.0"
+description = "CS6524 group project: real-valued GA benchmarked on continuous test functions"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
