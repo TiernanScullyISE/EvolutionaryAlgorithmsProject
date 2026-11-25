@@ -20,3 +20,10 @@ Full operator details are in `docs/design.md`.
 [2] L. J. Eshelman and J. D. Schaffer, "Real-coded genetic algorithms and interval-schemata,"
     in Foundations of Genetic Algorithms 2, 1993, pp. 187–202.
 [3] Anthropic, Claude Opus 5.5 via Claude Code CLI, used 21 Nov 2026.
+
+## 2026-11-23 (Tiernan workstream) - Objectives, baselines and comparison protocol
+
+- Use the five objectives and exact search intervals in Yao et al., Table I, for the published comparison. Jamil and Yang show that some names occur with different bounds or coefficients, so the runner should take its bounds from `BENCHMARKS`.
+- Give both baselines the same objective interface and evaluation counter as the GA. Random search tests uniform sampling. Hill climbing tests a single local trajectory and uses 10% of the interval width as its fixed step. Store improvements plus checkpoints at multiples of 100 and at termination.
+- Count initial fitness calls in both the project and published-budget derivation. The published comparison is D = 30 with a function-specific cap, which differs from the project's general dimension study. See [literature notes](../docs/literature_notes.md) for the arithmetic, sources and limits.
+
