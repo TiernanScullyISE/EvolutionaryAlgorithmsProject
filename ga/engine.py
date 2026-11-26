@@ -13,6 +13,9 @@ def run_ga(fitness_fn, dim, lower, upper, seed, max_evals, settings=None):
     Every fitness evaluation counts towards max_evals, and the run never goes over it.
     """
     s = {**SETTINGS, **(settings or {})}
+    # With no room for children the loop would never use the budget and never end
+    if s["elitism"] >= s["population_size"]:
+        raise ValueError("elitism must be smaller than population_size")
     rng = np.random.default_rng(seed)
 
     # Initial population. Smaller than population_size only if the budget is tiny.
