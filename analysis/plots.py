@@ -57,8 +57,11 @@ def style_axes(ax):
     ax.tick_params(colors=MUTED, labelsize=9)
 
 
-def convergence_plot(histories, runs, function, dim, path, points=200):
-    """Median best-so-far vs evaluations, with the interquartile range shaded, log y-axis."""
+def convergence_plot(histories, runs, function, dim, path, points=200, figsize=(6.4, 4.0)):
+    """Median best-so-far vs evaluations, with the interquartile range shaded, log y-axis.
+
+    A smaller figsize makes the text relatively larger, e.g. for slides.
+    """
     subset = runs[(runs["function"] == function) & (runs["dim"] == dim)]
     max_evals = int(subset["max_evals"].max())
     keys = [f"{r.algorithm}|{function}|{dim}|{r.seed}" for r in subset.itertuples()]
@@ -67,7 +70,7 @@ def convergence_plot(histories, runs, function, dim, path, points=200):
     grid = np.linspace(start, max_evals, points)
     n_runs = subset.groupby("algorithm")["seed"].count().max()
 
-    fig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=150)
+    fig, ax = plt.subplots(figsize=figsize, dpi=150)
     style_axes(ax)
     for algorithm in ORDER:
         seeds = subset.loc[subset["algorithm"] == algorithm, "seed"]
@@ -94,11 +97,14 @@ def convergence_plot(histories, runs, function, dim, path, points=200):
     plt.close(fig)
 
 
-def final_boxplot(runs, dim, path):
-    """Final fitness of every run, one panel per function, so spread and outliers are visible."""
+def final_boxplot(runs, dim, path, figsize=None, legend=False):
+    """Final fitness of every run, one panel per function, so spread and outliers are visible.
+
+    legend=True swaps the per-panel tick labels for one shared legend (narrow panels, e.g. slides).
+    """
     subset = runs[runs["dim"] == dim]
     functions = sorted(subset["function"].unique())
-    fig, axes = plt.subplots(1, len(functions), figsize=(3.0 * len(functions), 3.8), dpi=150)
+    fig, axes = plt.subplots(1, len(functions), figsize=figsize or (3.0 * len(functions), 3.8), dpi=150)
     for ax, function in zip(np.atleast_1d(axes), functions):
         style_axes(ax)
         present = [a for a in ORDER if a in set(subset["algorithm"])]
@@ -113,10 +119,16 @@ def final_boxplot(runs, dim, path):
             patch.set_edgecolor("white")
         ax.set_yscale("log")
         ax.set_xticks(range(1, len(present) + 1))
-        ax.set_xticklabels([SHORT[a] for a in present], fontsize=8)
+        ax.set_xticklabels([] if legend else [SHORT[a] for a in present], fontsize=8)
         ax.set_title(function.capitalize(), color=TEXT, fontsize=10)
     fig.suptitle(f"Final best fitness after the full budget, D = {dim} (log scale, lower is better)",
                  color=TEXT, fontsize=11, x=0.01, ha="left")
-    fig.tight_layout()
+    if legend:
+        handles = [plt.Rectangle((0, 0), 1, 1, color=STYLE[a]["color"], alpha=0.8) for a in present]
+        fig.legend(handles, [STYLE[a]["label"] for a in present], loc="lower center",
+                   ncol=len(present), frameon=False, fontsize=10, labelcolor=TEXT)
+        fig.tight_layout(rect=(0, 0.08, 1, 1))
+    else:
+        fig.tight_layout()
     fig.savefig(path, facecolor="white")
     plt.close(fig)
