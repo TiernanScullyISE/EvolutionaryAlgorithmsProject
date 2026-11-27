@@ -104,3 +104,9 @@ def test_stops_at_target_fitness():
     r = run_ga(sphere, 2, -1, 1, seed=0, max_evals=100000, settings={"target_fitness": 1e-2})
     assert r["best_fitness"] < 1e-2
     assert r["evaluations"] < 100000
+
+
+def test_rejects_elitism_that_fills_population():
+    import pytest
+    with pytest.raises(ValueError):
+        run_ga(sphere, 2, -1, 1, seed=0, max_evals=1000, settings={"population_size": 2, "elitism": 2})
