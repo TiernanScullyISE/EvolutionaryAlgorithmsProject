@@ -1,25 +1,29 @@
 # Module structure
 
-The runner and analysis modules are planned. Solid arrows show existing code dependencies. Dashed arrows show planned inputs and outputs.
+Follow the arrows from an experiment to the saved evidence. Each route uses the same GA engine and benchmark definitions.
 
 ```mermaid
 flowchart TB
-    Runner["experiments/ - seeded runner (planned)"]
-    Functions["benchmarks/functions.py - objective and bounds"]
-    Engine["ga/engine.py - run_ga"]
-    Baselines["baselines/ - random search and hill climbing"]
-    Settings["ga/settings.py - defaults"]
-    Operators["ga/operators.py - initialisation and variation"]
-    CSV["Run summaries and evaluation histories"]
-    Analysis["analysis/ - statistics and figures (planned)"]
+    Demo["experiments/demo.py<br/>Interview comparison"]
+    Runner["experiments/runner.py<br/>Main and published-budget runs"]
+    Sensitivity["experiments/sensitivity.py<br/>Starting-step runs"]
+    Functions["benchmarks/functions.py<br/>Objective and bounds"]
+    Engine["ga/engine.py<br/>Runs the GA"]
+    Baselines["baselines/<br/>Random search and hill climbing"]
+    Internals["ga/settings.py and ga/operators.py<br/>Defaults and operators"]
+    Evidence["results/<br/>Run CSVs and convergence histories"]
+    Analysis["analysis/report.py and analysis/paired.py<br/>Summaries, plots and paired tests"]
 
-    Runner -. "looks up" .-> Functions
-    Runner -. "calls" .-> Engine
-    Runner -. "calls" .-> Baselines
-    Engine --> Settings
-    Engine --> Operators
-    Runner -. "writes" .-> CSV
-    CSV -. "read by" .-> Analysis
+    Demo -->|"calls for live runs"| Runner
+    Runner -->|"looks up"| Functions
+    Sensitivity -->|"looks up"| Functions
+    Runner -->|"runs both GA variants"| Engine
+    Runner -->|"runs reference methods"| Baselines
+    Sensitivity -->|"changes the starting step"| Engine
+    Engine -->|"uses"| Internals
+    Runner -->|"saves"| Evidence
+    Sensitivity -->|"saves via the runner's helper"| Evidence
+    Evidence -->|"input to"| Analysis
 ```
 
-The runner passes the same six arguments to each optimiser. The objective is passed as a callable, so the engine and baselines can also use a custom objective. Each returns a best point, score, evaluation count, history and seed. The GA accepts an optional settings override.
+The six shared inputs are the objective callable, dimension, lower and upper bounds, seed and maximum evaluations. Each optimiser returns the best vector, its score, the evaluation count, the history and the seed. The GA accepts optional settings. The demo prints its live results in the terminal and reads the saved main run CSV separately for the 30-run medians.
