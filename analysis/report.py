@@ -48,7 +48,7 @@ def summary_markdown(summary, tests):
 def yao_markdown(summary):
     lines = ["## Comparison with Yao et al. (1999), D = 30, matched evaluation budget", "",
              "Our values: mean ± sample SD over 30 runs. Published: mean ± SD over 50 runs.", "",
-             "| Function | Our GA (adaptive) | Our GA (fixed) | FEP (published) | CEP (published) |",
+             "| Function | Our GA (shrinking step) | Our GA (fixed step) | FEP (published) | CEP (published) |",
              "|---|---|---|---|---|"]
     for function, published in YAO_PUBLISHED.items():
         cells = []

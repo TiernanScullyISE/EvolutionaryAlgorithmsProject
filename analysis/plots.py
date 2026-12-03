@@ -12,14 +12,14 @@ import numpy as np
 # Fixed colour per algorithm, so the same algorithm looks the same in every figure.
 # Line style is a second cue, so the figures still read in greyscale or for colour-blind viewers.
 STYLE = {
-    "ga": {"color": "#257de0", "linestyle": "-", "label": "GA (adaptive)"},
+    "ga": {"color": "#257de0", "linestyle": "-", "label": "GA (shrinking step)"},
     "ga_fixed": {"color": "#f47230", "linestyle": "--", "label": "GA (fixed step)"},
     "hill_climber": {"color": "#00b894", "linestyle": "-.", "label": "Hill climber"},
     "random_search": {"color": "#f2a600", "linestyle": ":", "label": "Random search"},
 }
 ORDER = ["ga", "ga_fixed", "hill_climber", "random_search"]
 # Two-line tick labels so four boxes fit side by side without overlapping
-SHORT = {"ga": "GA\nadaptive", "ga_fixed": "GA\nfixed", "hill_climber": "Hill\nclimber",
+SHORT = {"ga": "GA\nshrinking", "ga_fixed": "GA\nfixed", "hill_climber": "Hill\nclimber",
          "random_search": "Random\nsearch"}
 TEXT = "#191919"
 MUTED = "#666666"

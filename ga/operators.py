@@ -52,9 +52,8 @@ def mutate(rng, individual, mutation_rate, step, lower, upper):
 def mutation_step(settings, evals_used, max_evals):
     """Current mutation step as a fraction of the range.
 
-    Fixed: always mutation_step.
-    Adaptive: falls linearly from mutation_step to final_mutation_step as the budget is used,
-    so the search explores widely early on and fine-tunes near the end.
+    The fixed step stays at mutation_step. The shrinking step moves linearly from
+    mutation_step towards final_mutation_step as the evaluation budget is used.
     """
     start = settings["mutation_step"]
     if not settings["adaptive_mutation"]:
