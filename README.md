@@ -12,6 +12,16 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pytest
 ```
 
+## Interview demo
+
+In PowerShell at the repository root, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m experiments.demo
+```
+
+The demo runs the GA with a shrinking step, the fixed-step variant, hill climbing and random search on Sphere, Rosenbrock and Rastrigin. Each live run uses 10 dimensions, seed 0 and exactly 10,000 objective calls. It then reads the saved 30-run medians from [results/main/runs.csv](results/main/runs.csv) and opens the saved Sphere convergence plot in Edge on this Windows setup. Use `--no-open` for terminal-only rehearsal.
+
 ## Run one seeded comparison
 
 Run this example from the repository root in PowerShell. It uses 10-dimensional Sphere, seed 42 and a small evaluation cap. The GA target override makes all three methods consume the whole cap.
