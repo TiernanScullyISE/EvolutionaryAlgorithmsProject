@@ -56,6 +56,6 @@ Each row prints the method, its lowest observed objective value and its evaluati
 ## Project documentation
 
 - [Design and interview walkthrough](docs/design.md)
-- [Test report draft](docs/test_report.md)
+- [Test report and benchmark evidence](docs/test_report.md)
 - [Research and design journal](journal/journal.md)
 - [AI usage declaration](docs/ai_declaration.md)
