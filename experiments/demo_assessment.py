@@ -288,12 +288,16 @@ def literature_panel(folder):
       </div>
     </details>
     <section class="takeaways">
-      <h3>Key findings</h3>
+      <h3>Results and what we’d try next</h3>
       <ul>
-        <li>Fast EP reported a lower mean than our GA on {fep_lower}/{len(YAO_PUBLISHED)} benchmarks.</li>
+        <li><strong>Overall.</strong> Fast EP reported a lower mean than our GA on {fep_lower}/{len(YAO_PUBLISHED)} benchmarks.</li>
         {f'<li>{cep_comparison}</li>' if cep_comparison else ''}
         <li><strong>Rastrigin at 500,100 calls.</strong> Fast EP {YAO_PUBLISHED['rastrigin'][1][0]:g} ·
           Our GA {local.at['rastrigin', 'mean']:.3g} · Classical EP {YAO_PUBLISHED['rastrigin'][2][0]:g}.</li>
+        <li><strong>What might explain it.</strong> Big jumps can help Fast EP escape dips on Rastrigin and Ackley.
+          Our GA’s shrinking steps help it fine-tune. On the smooth Sphere benchmark, Classical EP scored lower than Fast EP.</li>
+        <li><strong>Next test.</strong> Give our GA occasional Cauchy jumps early and keep small Gaussian steps later.
+          Compare it with our current GA using the same seeds and call budgets.</li>
       </ul>
     </section>'''
 
