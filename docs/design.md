@@ -26,8 +26,8 @@ Contents:
 - **How we judge it:**
   - against two simple baselines (random search and a hill climber),
   - against the same GA with a fixed step (the ablation),
-  - against published results from Yao et al. (1999) at the same budget.
-- **Effort is measured in objective calls (evaluations)**, not generations or seconds, so every method gets the same amount of work.
+  - against published results from Yao et al. (1999), matching the functions, dimension, initialisation bounds and evaluation budgets.
+- **Effort is measured in objective calls (evaluations).** Methods within each comparison get the same cap.
 
 ## 2. Architecture
 
@@ -38,10 +38,10 @@ Full diagram: [diagrams/modules.md](diagrams/modules.md)
 | Folder | What it does | Owner |
 |---|---|---|
 | `ga/` | The GA: `settings.py` (defaults), `operators.py` (selection, crossover, mutation), `engine.py` (the main loop) | Jay |
-| `benchmarks/` | The five test functions and their bounds, in one `BENCHMARKS` dictionary | Tiernan |
+| `benchmarks/` | `BENCHMARKS` maps each test name to its objective function and bounds. | Tiernan |
 | `baselines/` | Random search and hill climber | Tiernan |
-| `experiments/` | `runner.py` (main and Yao studies), `sensitivity.py` (step-size study), `demo.py` (interview demo) | Jay, Tiernan |
-| `analysis/` | Summary statistics, significance tests, plots and report tables | Jay, Tiernan |
+| `experiments/` | `runner.py` runs the main and Yao studies and saves one CSV row and a best-so-far history per run. `sensitivity.py` runs the starting-step study. `demo.py` runs the interview demo. | Jay, Tiernan |
+| `analysis/` | Summarises scores, plots progress and compares final scores by seed. | Jay, Tiernan |
 | `tests/` | 59 pytest unit tests | Both |
 | `results/` | Saved run CSVs, summaries and figures | Both |
 
@@ -109,40 +109,40 @@ Defaults are in [`ga/settings.py`](../ga/settings.py).
 | Tournament size | 3 | Small, so selection pressure stays moderate and the population keeps some diversity. Not tuned. |
 | Crossover rate | 0.9 | Week 1 default. Most children are mixes of two parents. |
 | Mutation rate | 0.05 per gene | Week 1 default rate, kept when moving from bit flips to Gaussian noise. |
-| Starting mutation step | 0.1 of the range | Same as the hill climber's step, so the comparison starts from equal step sizes. The sensitivity study tested 0.05 and 0.2 as well (see the test report, section 4). |
+| Starting mutation step | 0.1 of the range | Sets the GA's nominal starting scale to the hill climber's fixed scale. The sensitivity study also tests 0.05 and 0.2. |
 | Final mutation step | 0.0001 of the range | Small enough for fine-tuning near the end of the run. |
 | Elitism | 2 | Keeps the best solutions. Kept small so most of the population is renewed each generation. |
 | Target fitness | 1e-8 | A strict "solved" threshold, used for success rate and evaluations-to-target. |
 | Budget (main study) | 10,000 x D | Scales with dimension: 100,000 at D = 10 and 300,000 at D = 30. |
-| Budget (Yao study) | 100 + 100 x Yao's generations | Matches Yao et al. exactly. See [literature_notes.md](literature_notes.md). |
+| Budget (Yao study) | 100 + 100 x Yao's generations | Matches the call cap for each function, including the initial 100 calls. See the [literature notes](literature_notes.md). |
 
 ## 5. Baselines
 
 | Baseline | How it works | Why include it |
 |---|---|---|
-| Random search | Every call scores a new uniformly random point. Keeps the best. | The floor. Any useful method must beat it. |
-| Hill climber | Adds Gaussian noise (10% of the range) to the current point, and moves only if the new point is strictly better. | A simple local search. Tests whether the GA's population adds anything. |
+| Random search | Samples points independently and uniformly within the bounds. Keeps the best. | Shows what uniform sampling achieves at the same cap. |
+| Hill climber | Perturbs every coordinate with Gaussian noise at a fixed scale of 10% of the range. Clips the proposal and accepts it only if the score improves. | Gives a simple local-search reference with one current point. |
 
-Both use the same interface and the same budget as the GA.
+Both use the same interface as the GA and spend the full evaluation budget.
 
 ## 6. Experiments and measures
 
-| Study | What | Runs |
-|---|---|---|
-| Main | 5 functions, D = 10 and 30, all four methods | 30 seeds (0-29) per configuration |
-| Yao comparison | 5 functions, D = 30, Yao's budgets | 30 seeds (0-29) |
-| Sensitivity | Starting step 0.05, 0.1, 0.2 on Sphere, Rosenbrock, Rastrigin at D = 10 | 30 seeds (30-59) |
+| Study | What | Calls per run | Seeds per setting |
+|---|---|---|---|
+| Main | Five functions at D = 10 and 30. Both GA variants and both baselines. | 100,000 at D = 10 and 300,000 at D = 30 | 0–29 |
+| Yao comparison | Five functions at D = 30. The same four methods run locally. Compare the shrinking-step GA mean descriptively with the published means. | Yao's cap for each function | 0–29 |
+| Sensitivity | Start at 5%, 10% or 20% of the range and shrink towards the same final step. Sphere, Rosenbrock and Rastrigin at D = 10. | 20,000 | 30–59 |
 
 **Measures:** best, worst, mean, median and standard deviation of final fitness; convergence curves (median and interquartile range); success rate and evaluations-to-target.
 
-**Significance tests:** Wilcoxon signed-rank (ablation and sensitivity) and sign test (GA vs baselines), with Holm correction. Full reasoning and results are in the [test report](test_report.md).
+**Significance tests.** Match final scores by seed. Use the sign test for GA vs baselines and Wilcoxon signed-rank for the ablation and sensitivity. Apply Holm correction separately to each set of tests. See the [test report](test_report.md).
 
 ## 7. Links to the literature
 
 | Source | What we took from it |
 |---|---|
 | Patten, Week 1 slides | The basic GA cycle and default rates, adapted from bit strings to real vectors. |
-| Yao, Liu and Lin (1999) | The five benchmark formulas and bounds, the population size of 100, and the exact budgets for the published comparison. Their result that mutation size matters for exploration versus fine-tuning motivated our enhancement. |
+| Yao, Liu and Lin (1999) | The five benchmark formulas and initialisation bounds, a population size of 100, and the per-function evaluation budgets. Their mutation results motivated our step-size study. |
 | Jamil and Yang (2013) | Showed the same function name can have different bounds in different papers, so we took every definition from Yao. |
 | Eiben, Hinterding and Michalewicz (1999) | Names our schedule correctly: it is **deterministic parameter control**, because the step changes by a fixed rule based on evaluations used, not by feedback from the search. |
 | Derrac et al. (2011) | Non-parametric tests (Wilcoxon) for comparing evolutionary algorithms. |
@@ -161,7 +161,7 @@ Both use the same interface and the same budget as the GA.
 
 | Change | Reason |
 |---|---|
-| Significance tests changed from Wilcoxon **rank-sum** to paired tests (**sign test** and **signed-rank**). | Runs with the same seed share their starting points, so results are paired by seed. Paired tests use that. The original rank-sum results are kept in `results/main/wilcoxon.csv`. |
+| Significance tests changed from Wilcoxon **rank-sum** to paired tests (**sign test** and **signed-rank**). | The same seed gives GA variants the same initial population. Both baselines share the first sampled point. The original rank-sum results are in `results/main/wilcoxon.csv`. |
 | **BLX-alpha crossover was not implemented**, although the A1 deck listed it as future work. | Time. We kept one enhancement and tested it properly (ablation plus sensitivity), instead of adding a second one without time to evaluate it. |
 | The **earlier-shrinking schedule** from the A1 future work was not tested. | Time. The sensitivity study tested the starting step instead. |
 | The sensitivity study covers **only the starting mutation step**, on 3 functions at D = 10 with a 20,000-call budget. | Time. The step is our enhancement, so it was the most important parameter to test. |
