@@ -43,7 +43,17 @@ In PowerShell at the repository root, run:
 .\.venv\Scripts\python.exe -m experiments.demo
 ```
 
-The demo runs the GA with a shrinking step, the fixed-step variant, hill climbing and random search on Sphere, Rosenbrock and Rastrigin. Each live run uses 10 dimensions, seed 0 and exactly 10,000 objective calls. It then reads the saved 30-run medians from [results/main/runs.csv](results/main/runs.csv) and opens the saved Sphere convergence plot in Edge on this Windows setup. Use `--no-open` for terminal-only rehearsal.
+The demo runs the GA with a shrinking step, the fixed-step variant, hill climbing and random search on Sphere, Rosenbrock, Rastrigin, Ackley and Griewank. Each live run uses 10 dimensions, seed 0 and exactly 10,000 objective calls. It then reads the saved 30-run medians from [results/main/runs.csv](results/main/runs.csv) and opens the generated `results/main/demo.html` page in Edge on this Windows setup. The page works offline. Use `--no-open` to generate it without opening a browser.
+
+Choose a benchmark to show its landscape. **2D finishes** shows where each method found its best point in a separate two-variable run (seed 0, 10,000 calls per method). The table gives coordinates, distances and scores. On Rosenbrock, the diamond marks the origin and the star marks the minimum at `(1, 1)`.
+
+Switch to **10D live run** or **30D saved study** to show how the methods improve during each comparison. The saved plots use 300,000 calls per method per run. Both sets of final scores appear below the charts in these views.
+
+The opening page has charts for all five benchmarks. **Key takeaway** explains what made the best points score well in the live runs. The saved views relate the curves to the mutation schedule and show how often shrinking beat fixed-step across matched seeds.
+
+For the assessment, show **Rastrigin** in 2D and then switch to the 10D run. Open **Paired results** at 30D Rastrigin to show the win and loss bars, a worked seed pair and the Holm-adjusted result. All three bars use the same seed scale. The benchmark selector covers all five functions and shows their bounds and minimisers. **Sensitivity** shows all five benchmarks together or one at a time and applies Holm across the ten step comparisons. The evidence views read saved CSVs and work offline.
+
+**Literature comparison** shows the five 30D benchmarks against Yao et al.’s published means. The exact-score table expands to show the matched starting ranges and per-function evaluation budgets. The key findings and comparison limits stay visible. The demo reads the saved runs from `results/yao/runs.csv`.
 
 ## Run one seeded comparison
 

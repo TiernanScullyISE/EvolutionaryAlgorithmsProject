@@ -11,7 +11,7 @@ from experiments.runner import TARGET, evals_to_target, save
 from ga.engine import run_ga
 
 
-FUNCTIONS = ("sphere", "rosenbrock", "rastrigin")
+FUNCTIONS = tuple(BENCHMARKS)
 STEPS = (0.05, 0.10, 0.20)
 SEEDS = range(30, 60)
 DIMENSION = 10
@@ -45,11 +45,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path("results/sensitivity"))
     parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--functions", nargs="+", choices=FUNCTIONS, default=FUNCTIONS)
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("--workers must be at least one")
 
-    trials = list(product(FUNCTIONS, STEPS, SEEDS))
+    trials = list(product(dict.fromkeys(args.functions), STEPS, SEEDS))
     print(f"Running {len(trials)} sensitivity trials with {args.workers} worker(s).", flush=True)
     if args.workers == 1:
         results = list(map(run_trial, trials))

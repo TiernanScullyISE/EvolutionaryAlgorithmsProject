@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evolutionary algorithms demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: #f0f4f8;
+      color: #162b3c;
+      font: 15px/1.35 "Segoe UI", system-ui, sans-serif;
+    }
+    main { max-width: 1360px; margin: auto; padding: 14px 20px 16px; }
+    .page-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 14px; padding-bottom: 7px; margin-bottom: 8px; border-bottom: 1px solid #c9d5e0; }
+    h1 { margin: 0; font-size: clamp(24px, 2.5vw, 32px); }
+    h2 { margin: 0; font-size: clamp(17px, 2vw, 22px); }
+    h3 { margin: 8px 0 3px; font-size: 16px; }
+    p { margin: 3px 0 0; color: #3d5064; }
+    ul { margin: 6px 0 0; padding-inline-start: 1.15rem; }
+    li + li { margin-top: 4px; }
+    .controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+    .controls > div { display: flex; flex-wrap: wrap; gap: 6px; }
+    .section-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+    button {
+      min-height: 36px;
+      padding: 6px 13px;
+      border: 1px solid #8797aa;
+      border-radius: 6px;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: #174e82; }
+    button[aria-pressed="true"] { background: #174e82; border-color: #174e82; color: #fff; }
+    button:focus-visible, summary:focus-visible { outline: 3px solid #174e82; outline-offset: 3px; }
+    .section-nav button { border-color: transparent; background: transparent; }
+    .section-nav button:hover { background: #e4ecf4; }
+    .section-nav button[aria-pressed="true"] { background: #174e82; color: #fff; }
+    .charts { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 8px; }
+    .card { min-width: 0; padding: 10px 12px; background: #fff; border: 1px solid #c9d5e0; border-radius: 9px; box-shadow: 0 1px 3px #162b3c0d; }
+    .card img { display: block; width: 100%; max-height: min(33vh, 300px); object-fit: contain; margin: 4px auto; }
+    .live-layout .charts img { max-height: min(27vh, 250px); }
+    .live-layout .charts h2 { font-size: clamp(16px, 1.65vw, 21px); }
+    .benchmark-overview { margin-bottom: 7px; padding: 5px 10px 6px; }
+    .benchmark-overview h2 { font-size: 17px; }
+    .benchmark-intro { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
+    .benchmark-list { display: flex; flex-wrap: wrap; gap: 2px 22px; margin-top: 3px; font-size: 14px; }
+    .benchmark-list li { margin-top: 0; }
+    .evidence-layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(230px, 26%, 310px); gap: 9px; align-items: start; }
+    .reading-notes { position: sticky; top: 12px; }
+    .reading-notes h2 { font-size: 17px; }
+    .reading-notes h3 { padding-top: 7px; margin-top: 8px; border-top: 1px solid #dce5ed; }
+    .map-key { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 14px; }
+    .chart-cue { margin-top: 6px; padding: 6px 10px; color: #172a3d; background: #eaf3fb; border-radius: 6px; }
+    .cue-list, .takeaways { margin-top: 6px; padding: 5px 9px 5px 22px; background: #edf5fb; border-left: 3px solid #6f9dc5; border-radius: 5px; }
+    .key-takeaway { margin-top: 6px; padding: 5px 8px; background: #edf5fb; border-left: 3px solid #6f9dc5; border-radius: 5px; }
+    .key-takeaway h3 { margin: 0 0 2px; font-size: 15px; }
+    .key-takeaway .cue-list { margin: 0; padding: 0 0 0 17px; border: 0; background: transparent; }
+    .takeaways { padding-inline-start: 12px; }
+    .takeaways h3 { margin-top: 0; }
+    .scores { margin-top: 8px; }
+    .scores h2 { font-size: 17px; }
+    .scores th, .scores td { padding-block: 2px; }
+    .table-scroll { overflow-x: auto; }
+    .study-meta { font-size: 14px; font-variant-numeric: tabular-nums; }
+    .summary-line { margin-top: 7px; }
+    .pair-filters { margin: 8px 0 0; }
+    .pair-filters button { min-height: 32px; padding: 3px 8px; }
+    .paired-chart { margin: 8px 0 0; padding: 9px 10px; border: 1px solid #d3dfe9; border-radius: 7px; }
+    .paired-chart figcaption, .pair-label, .pair-test, .pair-axis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+    .pair-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 13px; }
+    .pair-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
+    .pair-axis { position: relative; height: 23px; color: #3d5064; font-size: 13px; border-bottom: 1px solid #dce5ed; }
+    .pair-axis span { position: absolute; bottom: 1px; }
+    .pair-axis span:nth-child(2) { left: 33.333%; transform: translateX(-50%); }
+    .pair-axis span:nth-child(3) { left: 66.667%; transform: translateX(-50%); }
+    .pair-axis span:last-child { right: 0; }
+    .pair-outcomes { list-style: none; padding: 0; margin-top: 4px; }
+    .pair-outcome + .pair-outcome { margin-top: 8px; }
+    .pair-label span, .pair-test { font-size: 13px; font-variant-numeric: tabular-nums; }
+    .pair-test { color: #3d5064; }
+    .pair-bar { display: flex; width: 100%; height: 16px; margin: 3px 0; overflow: hidden; border-radius: 3px; }
+    .pair-bar span { flex-basis: 0; }
+    .pair-bar .wins, .pair-legend .wins::before { background: #118168; }
+    .pair-bar .ties, .pair-legend .ties::before { background: #8e9ba8; }
+    .pair-bar .losses, .pair-legend .losses::before { background: #c75830; }
+    .sensitivity-charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; margin-top: 5px; }
+    .sensitivity-charts figure { min-width: 0; margin: 0; }
+    .sensitivity-charts .sensitivity-plot { max-height: min(21vh, 174px); }
+    .sensitivity-charts:not([data-selection="all"]) { grid-template-columns: 1fr; }
+    .sensitivity-charts:not([data-selection="all"]) .sensitivity-plot { max-height: min(39vh, 320px); }
+    .sensitivity-table td span { font-size: 13px; color: #3d5064; }
+    .sources { margin-top: 6px; font-size: 13px; }
+    a { color: #174e82; }
+    .exact-results { margin-top: 7px; padding: 6px 8px; border: 1px solid #c9d5e0; border-radius: 7px; }
+    .exact-results summary { font-weight: 600; cursor: pointer; }
+    .exact-results table { min-width: 630px; }
+    .exact-results td { white-space: nowrap; }
+    small { margin-left: 8px; color: #3d5064; font-weight: normal; }
+    table { width: 100%; border-collapse: collapse; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 4px 6px; border-bottom: 1px solid #dce5ed; text-align: right; }
+    thead th { background: #f4f7fb; }
+    th:first-child { text-align: left; }
+    tbody th { font-weight: 500; }
+    td strong { color: #075347; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    @media (max-width: 1100px) {
+      .reading-notes { font-size: 14px; line-height: 1.3; }
+    }
+    @media (max-width: 900px) {
+      .evidence-layout { grid-template-columns: 1fr; }
+      .reading-notes { position: static; }
+    }
+    @media (max-width: 670px) {
+      main { padding: 14px; }
+      .charts { grid-template-columns: 1fr; }
+      .sensitivity-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <h1>Evolutionary algorithms demo</h1>
+      <nav class="section-nav" aria-label="Demonstration views">
+        <button type="button" data-page-nav="live-demo" aria-controls="live-demo" aria-pressed="true">Live demo</button>
+        <button type="button" data-page-nav="paired-results" aria-controls="paired-results" aria-pressed="false">Paired results</button>
+        <button type="button" data-page-nav="sensitivity" aria-controls="sensitivity" aria-pressed="false">Sensitivity</button>
+        <button type="button" data-page-nav="literature" aria-controls="literature" aria-pressed="false">Literature comparison</button>
+      </nav>
+    </header>
+    <div id="live-demo" data-page>
+      <section class="card benchmark-overview" aria-labelledby="benchmarks-title">
+        <div class="benchmark-intro">
+          <h2 id="benchmarks-title">Five benchmark functions</h2>
+          <p>2D finishes, 10D live runs and 30D saved results for all five.</p>
+        </div>
+        <ul class="benchmark-list">
+          <li><strong>Sphere</strong> · smooth bowl</li>
+          <li><strong>Rosenbrock</strong> · curved valley</li>
+          <li><strong>Rastrigin</strong> · repeated dips</li>
+          <li><strong>Ackley</strong> · rippled basin</li>
+          <li><strong>Griewank</strong> · shallow bowl with ripples</li>
+        </ul>
+      </section>
+      <div class="controls">
+        <div role="group" aria-label="Benchmark">
+          $buttons
+        </div>
+        <div role="group" aria-label="Results view">
+          <button type="button" data-source="endpoints" aria-pressed="true">2D finishes</button>
+          <button type="button" data-source="live" aria-pressed="false">10D live run</button>
+          <button type="button" data-source="saved" aria-pressed="false">30D saved study</button>
+        </div>
+      </div>
+      <div class="evidence-layout live-layout">
+        <div>$panels</div>
+        <aside class="card reading-notes" aria-label="Live methods and metrics">
+          <h2>How the methods search</h2>
+          <ul>
+            <li><strong>Shrinking-step GA.</strong> Combines solutions. Mutations get smaller.</li>
+            <li><strong>Fixed-step GA.</strong> Same GA, steady mutation size.</li>
+            <li><strong>Hill climber.</strong> Tries nearby moves and keeps better ones.</li>
+            <li><strong>Random search.</strong> Samples the whole range.</li>
+          </ul>
+          <h3>Reading the charts</h3>
+          <ul>
+            <li><strong>Dimensions.</strong> 2D means two inputs.</li>
+            <li><strong>One call</strong> scores one candidate. Budgets match.</li>
+            <li><strong>A drop</strong> means a new best score.</li>
+            <li><strong>Seed</strong> sets the random sequence.</li>
+            <li><strong>Log scale.</strong> 1–10 and 10–100 span equal gaps.</li>
+          </ul>
+        </aside>
+      </div>
+    </div>
+    <section id="paired-results" class="evidence-layout" data-page hidden>
+      <article class="card">
+        <h2>Did the result hold across seeds?</h2>
+        $paired_evidence
+        <p class="sources"><a href="runs.csv">Raw main runs</a> · <a href="paired.csv">Paired results CSV</a> · <a href="../../docs/test_report.md">Test report</a></p>
+      </article>
+      <aside class="card reading-notes" aria-label="Reading the paired results">
+        <h2>How to read the results</h2>
+        <ul>
+          <li><strong>One pair.</strong> Same benchmark, dimension, budget and seed for both methods.</li>
+          <li><strong>One win.</strong> Shrinking-step GA gets the lower score on that seed.</li>
+          <li><strong>Raw p.</strong> Chance of a result at least this extreme if there were no real difference.</li>
+          <li><strong>Holm p.</strong> Adjusts for multiple tests. Below 0.05 is evidence of a difference. Otherwise the result is inconclusive.</li>
+        </ul>
+        <h3>Tests and correction</h3>
+        <ul>
+          <li><strong>Sign test.</strong> Counts wins and losses against the baselines.</li>
+          <li><strong>Wilcoxon signed-rank.</strong> Uses who won and ranks the size of each gap. Used for the GA comparisons.</li>
+          <li><strong>Holm groups.</strong> Adjusts baseline, fixed-step and sensitivity tests separately.</li>
+        </ul>
+      </aside>
+    </section>
+    <section id="sensitivity" class="evidence-layout" data-page hidden>
+      <article class="card">
+        <h2>Does the starting mutation step matter?</h2>
+        $sensitivity_evidence
+        <p class="sources"><a href="../sensitivity/runs.csv">Raw sensitivity runs</a> · <a href="../sensitivity/paired.csv">Paired sensitivity results</a> · <a href="../sensitivity/summary.csv">Summary statistics</a></p>
+      </article>
+      <aside class="card reading-notes" aria-label="Reading the sensitivity results">
+        <h2>What changed</h2>
+        <ul>
+          <li><strong>Starting step.</strong> Mutations start small (5%), medium (10%) or large (20%) relative to the range.</li>
+          <li><strong>Same rules.</strong> Steps shrink towards $sensitivity_final_step. Each input has a $mutation_probability chance of mutating.</li>
+          <li><strong>Same start.</strong> The three runs on a seed share their first population and budget.</li>
+        </ul>
+        <h3>How to read the results</h3>
+        <ul>
+          <li><strong>Dots and line.</strong> One dot per run. The line shows the middle score. Each benchmark has its own scale.</li>
+          <li><strong>Raw p.</strong> How likely a gap this large or larger would be if the starting steps worked equally well.</li>
+          <li><strong>Holm p.</strong> Adjusts for all tested step comparisons. Below 0.05 is evidence of a difference. Otherwise, it’s inconclusive.</li>
+        </ul>
+      </aside>
+    </section>
+    <section id="literature" class="evidence-layout" data-page hidden>
+      <article class="card">
+        <h2>Comparison with Yao, Liu and Lin (1999)</h2>
+        $literature_evidence
+        <p class="sources"><a href="https://www.cse.unr.edu/~sushil/class/gas/papers/EPMadeFaster.pdf#page=4">Yao et al., Tables I–III</a> ·
+          <a href="../yao/runs.csv">Matched local runs</a> · <a href="../../docs/literature_notes.md">Budget calculation</a></p>
+      </article>
+      <aside class="card reading-notes" aria-label="Reading the literature comparison">
+        <h2>Matched settings</h2>
+        <ul>
+          <li><strong>Same inputs.</strong> Five functions, 30 inputs each and the same starting ranges.</li>
+          <li><strong>Same call budget.</strong> Rastrigin gets 100 initial calls + 5,000 × 100 calls.</li>
+        </ul>
+        <h3>What the scores mean</h3>
+        <ul>
+          <li><strong>Left is better.</strong> Each dot is the average score for that method and benchmark.</li>
+          <li><strong>Mean ± standard deviation.</strong> Average score and how spread out the scores were.</li>
+        </ul>
+        <h3>Differences and limits</h3>
+        <ul>
+          <li><strong>Methods differ.</strong> Fast evolutionary programming (EP) makes long jumps more often than classical EP. Our GA also combines parents.</li>
+          <li><strong>Scores.</strong> The paper reports the last generation’s best. We track the best across the run.</li>
+          <li><strong>Limits.</strong> Our GA clips to the bounds. The paper leaves that choice unspecified. We compare reported averages.</li>
+        </ul>
+      </aside>
+    </section>
+  </main>
+  <script>
+    const benchmarkButtons = document.querySelectorAll('button[data-benchmark]');
+    const sourceButtons = document.querySelectorAll('button[data-source]');
+    const views = document.querySelectorAll('[data-view]');
+    const comparisonScores = document.querySelectorAll('[data-comparison-scores]');
+    const pageButtons = document.querySelectorAll('button[data-page-nav]');
+    const pairFilters = document.querySelectorAll('button[data-pair-filter]');
+    const sensitivityButtons = document.querySelectorAll('button[data-sensitivity-target]');
+    const sensitivityGrid = document.getElementById('sensitivity-charts');
+    const sensitivityCharts = document.querySelectorAll('[data-sensitivity-chart]');
+    const sensitivityNotes = document.querySelectorAll('[data-sensitivity-note]');
+
+    for (const button of pageButtons) {
+      button.addEventListener('click', () => {
+        for (const option of pageButtons) {
+          option.setAttribute('aria-pressed', option === button);
+          document.getElementById(option.dataset.pageNav).hidden = option !== button;
+        }
+      });
+    }
+
+    function showPairSelection() {
+      const selectedFunction = document.querySelector('[data-pair-filter="function"][aria-pressed="true"]').value;
+      const selectedDimension = document.querySelector('[data-pair-filter="dimension"][aria-pressed="true"]').value;
+      for (const panel of document.querySelectorAll('[data-pair-function]')) {
+        panel.hidden = panel.dataset.pairFunction !== selectedFunction || panel.dataset.pairDim !== selectedDimension;
+      }
+    }
+    for (const button of pairFilters) {
+      button.addEventListener('click', () => {
+        for (const option of pairFilters) {
+          if (option.dataset.pairFilter === button.dataset.pairFilter) {
+            option.setAttribute('aria-pressed', option === button);
+          }
+        }
+        showPairSelection();
+      });
+    }
+
+    for (const button of sensitivityButtons) {
+      button.addEventListener('click', () => {
+        const selected = button.dataset.sensitivityTarget;
+        for (const option of sensitivityButtons) {
+          option.setAttribute('aria-pressed', option === button);
+        }
+        sensitivityGrid.dataset.selection = selected;
+        for (const chart of sensitivityCharts) {
+          chart.hidden = selected !== 'all' && chart.dataset.sensitivityChart !== selected;
+        }
+        for (const note of sensitivityNotes) {
+          note.hidden = note.dataset.sensitivityNote !== selected;
+        }
+      });
+    }
+
+    for (const button of benchmarkButtons) {
+      button.addEventListener('click', () => {
+        for (const option of benchmarkButtons) {
+          option.setAttribute('aria-pressed', option === button);
+          document.getElementById(option.dataset.benchmark).hidden = option !== button;
+        }
+      });
+    }
+
+    for (const button of sourceButtons) {
+      button.addEventListener('click', () => {
+        for (const option of sourceButtons) {
+          option.setAttribute('aria-pressed', option === button);
+        }
+        for (const view of views) {
+          view.hidden = view.dataset.view !== button.dataset.source;
+        }
+        for (const scores of comparisonScores) {
+          scores.hidden = button.dataset.source === 'endpoints';
+        }
+      });
+    }
+  </script>
+</body>
+</html>
