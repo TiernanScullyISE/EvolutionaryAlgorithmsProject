@@ -2,13 +2,13 @@
 
 CS6524 Assignment 02 — Real-valued genetic algorithm
 
-The GA with a shrinking Gaussian mutation step achieved lower final fitness than both simple baselines on every matched seed in the main study. Shrinking the step also improved final fitness in nine of ten function–dimension comparisons against the fixed-step GA. Thirty-dimensional Rastrigin was the exception, where the difference was inconclusive. The follow-up sensitivity study found that a smaller starting step helped on Sphere and hurt on Rastrigin. All three studies recorded zero hits at the original fitness target of `1e-8`.
+The shrinking-step GA beat both baselines on every paired seed. Shrinking gave lower scores in nine of ten ablations. The 30-dimensional Rastrigin ablation was inconclusive. A smaller starting step helped on Sphere and hurt on Rastrigin.
 
 ## 1. Literature and choice of problems
 
-Yao, Liu and Lin assessed 23 numerical benchmarks using two forms of evolutionary programming (EP). Their classical EP uses Gaussian mutations. Fast EP uses a Cauchy distribution for changes to candidate coordinates, which makes large jumps more likely. Both methods evolve their own mutation scales and select survivors from parents and offspring. Their results illustrate the exploration and fine-tuning trade-off. Classical EP finished with a lower mean on Sphere, while Fast EP finished with a lower mean on the Rastrigin, Ackley and Griewank rows used here. That contrast motivates testing how mutation scale affects our GA. Our schedule follows a fixed rule based on evaluations spent. Eiben, Hinterding and Michalewicz classify this as **deterministic parameter control**. [Yao et al., §§II–III, V and Tables II–III](https://www.cse.unr.edu/~sushil/class/gas/papers/EPMadeFaster.pdf#page=2) · [Eiben et al., §IV](https://www.macs.hw.ac.uk/~dwcorne/Teaching/param.pdf)
+Yao et al. tested classical and fast evolutionary programming (EP) on 23 problems. Classical EP uses Gaussian steps. Fast EP uses Cauchy steps, which make large jumps more likely. Their results motivated our mutation-scale experiment. Our GA follows a fixed schedule based on calls used. Eiben et al. call this **deterministic parameter control**. [Yao et al., §§II–III, V and Tables II–III](https://www.cse.unr.edu/~sushil/class/gas/papers/EPMadeFaster.pdf#page=2) · [Eiben et al., §IV](https://www.macs.hw.ac.uk/~dwcorne/Teaching/param.pdf)
 
-Jamil and Yang catalogue functions with different modality, separability and valley structure. We used those properties to choose a varied set and took the actual formulas and bounds from Yao et al., Table I. This matters because a function name can refer to several settings. For example, the survey lists Sphere over `[0, 10]`, while Yao uses `[-100, 100]`. The local implementations use the Yao settings at both dimensions. [Jamil and Yang, §3](https://arxiv.org/abs/1308.4008) · [Yao et al., Table I, p. 85](https://www.cse.unr.edu/~sushil/class/gas/papers/EPMadeFaster.pdf#page=4) · [Benchmark implementation](../benchmarks/functions.py)
+Jamil and Yang helped us choose varied problems. Their Sphere uses `[0, 10]`. We used Yao’s formulas and bounds at both dimensions, including `[-100, 100]` for Sphere. [Jamil and Yang, §3](https://arxiv.org/abs/1308.4008) · [Yao et al., Table I, p. 85](https://www.cse.unr.edu/~sushil/class/gas/papers/EPMadeFaster.pdf#page=4) · [Benchmark implementation](../benchmarks/functions.py)
 
 | Problem | Yao row | Bounds per coordinate | What it probes |
 |---|---|---|---|
@@ -18,36 +18,34 @@ Jamil and Yang catalogue functions with different modality, separability and val
 | Ackley | f10 | −32 to 32 | A broad outer region and a rippled basin around the optimum. |
 | Griewank | f11 | −600 to 600 | A quadratic trend with coupled oscillations from a product of cosines. |
 
-All five have a known optimum of zero. The minimising vector is all ones for Rosenbrock and all zeros for the other four. This gives a direct check on each fitness implementation.
+The five problems test different search difficulties. All have a minimum of zero. We check the implementations at the minimisers, which are all ones for Rosenbrock and all zeros for the other four.
 
 ## 2. Experiment design and metrics
+
+The GA scores 100 initial candidates and reuses two elite scores. Each coordinate mutates with probability 0.05. The Gaussian scale shrinks from a nominal 10% towards 0.01% of the range. The fixed-step GA stays at 10%. Random search samples uniformly. Hill climbing accepts improvements from Gaussian proposals at a fixed 10% scale. That coarse step can limit fine-tuning. [GA settings](../ga/settings.py)
 
 | Study | Configurations | Seeds per configuration | Objective calls per run | Total runs |
 |---|---|---|---|---|
 | Main | Five problems at 10 and 30 dimensions. Shrinking-step GA, fixed-step GA, hill climber and random search. | 0–29 | 100,000 at 10 dimensions and 300,000 at 30 | 1,200 |
 | Published comparison | Five problems at 30 dimensions. The same four local methods were run, with the shrinking-step GA used for the published comparison below. | 0–29 | Function-specific caps in Section 5 | 600 |
-| Starting-step sensitivity | Sphere, Rosenbrock and Rastrigin at 10 dimensions. Three starting step sizes in the shrinking-step GA. | 30–59 | 20,000 | 270 |
+| Starting-step sensitivity | Sphere, Rosenbrock and Rastrigin at 10 dimensions. Three starting steps with the same 0.01% final scale. | 30–59 | 20,000 | 270 |
 
-The GA starts with 100 individuals, reuses the scores of two elites, and counts each newly evaluated child and each initial candidate against the cap. A coordinate mutates with probability 0.05. The default mutation scale shrinks linearly from a nominal 10% of the coordinate range towards 0.01%. The fixed-step ablation keeps it at 10%. Random search samples independent uniform points. Hill climbing proposes Gaussian moves at a fixed 10% scale in every coordinate and accepts an improvement. Its coarse fixed scale makes it a simple test of local search and can leave it struggling to refine a solution. All saved runs consumed their full caps. Early stopping was disabled explicitly for the published-budget and sensitivity runs. [GA settings](../ga/settings.py) · [Experiment runner](../experiments/runner.py) · [Sensitivity runner](../experiments/sensitivity.py)
+All saved runs used their full caps. The Yao and sensitivity studies disabled early stopping. [Experiment runner](../experiments/runner.py) · [Sensitivity runner](../experiments/sensitivity.py)
 
 | Metric | How it was calculated and what it means |
 |---|---|
-| Final best fitness | The lowest objective value seen by one run, recorded as `best_fitness` in the run CSV. Lower values are better. Each function has its own objective scale. |
-| Best, worst, mean, median and sample SD | Computed across the 30 final best scores within a configuration. Best and worst are the smallest and largest. Mean and median describe the centre. Sample SD measures spread around the mean and uses a denominator of 29. |
-| Convergence | At shared checkpoints on the objective-call axis, carry forward each run’s latest recorded best and take the median across seeds. Shading covers the 25th to 75th percentiles. The GA records progress after each generation. |
-| Success rate and evaluations-to-target | Success is a final best score strictly below `1e-8`. Divide the number of hits by the number of runs. A first recorded GA hit is an upper bound on the actual first hit because it is observed after a batch. All 2,070 local runs missed, so the evaluations-to-target fields are blank. |
+| Final best fitness | Lowest score seen in one run (`best_fitness`). Lower is better. |
+| Best, worst, mean, median and sample SD | Calculated from 30 final scores per setting. Sample SD uses a denominator of 29. |
+| Convergence | At shared call counts, take the median of each run’s latest best. Shading spans the 25th to 75th percentiles. The GA logs fitness after each generation. |
+| Success rate and evaluations-to-target | Divide the number of runs ending below `1e-8` by the total. All 2,070 runs missed, so evaluations-to-target is blank. |
 
-Counting objective calls puts methods with different population and batch sizes on the same budget. Hansen et al. use objective evaluations to measure the cost of reaching a target in COCO. Here, the fixed-budget endpoint describes progress where target-hitting times are unavailable. [Hansen et al., §§2 and 4](https://arxiv.org/abs/1605.03560)
+Objective calls give the methods a common budget, as in COCO. Final scores show progress when no run reaches the target. [Hansen et al., §§2 and 4](https://arxiv.org/abs/1605.03560)
 
 ### Statistical comparisons
 
-Different seeds give repeated trials within each setting. Across settings the same seed is a **pair**. The two GA variants share an initial population. Both baselines start with the first point that same seed draws for the GA, and the random-search stream also includes the other initial GA points. We used a two-sided exact sign test for each GA–baseline comparison to test whether a non-tied seed pair is equally likely to favour either method. This uses the direction of each difference. For the ablation and sensitivity comparisons we used two-sided Wilcoxon signed-rank tests, which also rank the sizes of the within-seed differences. Signed-rank inference assumes a symmetric distribution of paired differences under its null hypothesis. Zero differences are dropped by each test. No pairs tied in these data.
-
-We applied Holm correction separately to the 20 baseline tests, the ten ablation tests and the six sensitivity tests, comparing adjusted p-values to 0.05. The CSVs provide paired win counts, median paired score differences and p-values. Read the score difference alongside the p-value to judge practical importance. These paired tests supersede the archived independent-sample rank-sum comparisons for the claims in this report. [Derrac et al., §§3 and 5](https://sci2s.ugr.es/sites/default/files/ficherosPublicaciones/1374_2011-Derrac-SWEVO.pdf) · [Analysis code](../analysis/paired.py) · [Main paired results](../results/main/paired.csv)
+We paired runs by seed because they share starting points. Two-sided exact sign tests count wins and losses against the baselines. Two-sided Wilcoxon signed-rank tests also rank the size of paired differences in the ablation and sensitivity studies. We applied Holm separately to the 20 baseline, ten ablation and six sensitivity tests. We compared the adjusted p-values with 0.05. [Derrac et al., §§3 and 5](https://sci2s.ugr.es/sites/default/files/ficherosPublicaciones/1374_2011-Derrac-SWEVO.pdf) · [Analysis code](../analysis/paired.py) · [Main paired results](../results/main/paired.csv)
 
 ## 3. Main benchmark and ablation results
-
-Each cell is the median final best score over 30 runs. The full breakdown gives best, worst, mean, median, sample SD and success rate for all 40 configurations. For example, Sphere at 30 dimensions and seed 0 finished at `0.06564870478154514` after 300,000 calls with the shrinking-step GA. Aggregating the 30 matching GA rows yields a best of **0.0395**, worst of **0.0881**, mean of **0.0589**, median of **0.0597** and sample SD of **0.0122**. [Raw runs](../results/main/runs.csv) · [Full summary](../results/main/summary.csv)
 
 | Function | Dimensions | Shrinking-step GA | Fixed-step GA | Hill climber | Random search |
 |---|---:|---:|---:|---:|---:|
@@ -62,19 +60,17 @@ Each cell is the median final best score over 30 runs. The full breakdown gives 
 | Griewank | 10 | 0.0547 | 0.0897 | 2.96 | 29.2 |
 | Griewank | 30 | 0.150 | 1.06 | 35.5 | 322 |
 
-**Baselines.** The shrinking-step GA won all 30 pairs in each of the 20 baseline comparisons, with Holm-adjusted `p = 3.73 × 10⁻⁸` in each comparison. The gap on 30-dimensional Rosenbrock also shows how weak the coarse hill climber can be on a narrow valley. The comparison establishes an advantage over these two specified baselines under the tested budgets. [Paired results](../results/main/paired.csv)
-
-**Ablation.** The shrinking step significantly improved final scores in nine of ten configurations at the stated threshold. On 30-dimensional Sphere, the median fell from 7.71 to 0.0597 and the shrinking schedule won all 30 pairs. The curves begin close together and separate as the mutation scale falls, consistent with smaller steps helping refine solutions. On 30-dimensional Rastrigin the curves remain closer, and shrinking won 17 of 30 pairs with adjusted `p = 0.309`. Shrinking alone gave no clear advantage there. Local minima are a plausible explanation to investigate. The endpoint and convergence data do not identify which minima the runs visited. [Paired results](../results/main/paired.csv)
+The table gives median scores over 30 runs for each of the 40 configurations. The shrinking-step GA won all 30 pairs in each of the 20 baseline comparisons (adjusted `p = 3.73 × 10⁻⁸`). Shrinking significantly improved scores in nine of ten ablations. [Raw runs](../results/main/runs.csv) · [Full summary](../results/main/summary.csv) · [Paired results](../results/main/paired.csv)
 
 ![Thirty-dimensional Sphere convergence. The shrinking-step GA pulls away late while the two baselines remain at higher fitness.](../results/main/figures/convergence_sphere_d30.png)
 
 ![Thirty-dimensional Rastrigin convergence. The two GA curves are closer together and their middle ranges overlap.](../results/main/figures/convergence_rastrigin_d30.png)
 
-The other main curves cover both dimensions for [Sphere](../results/main/figures/convergence_sphere_d10.png), [Rosenbrock at 10](../results/main/figures/convergence_rosenbrock_d10.png) and [30](../results/main/figures/convergence_rosenbrock_d30.png), [Rastrigin at 10](../results/main/figures/convergence_rastrigin_d10.png), [Ackley at 10](../results/main/figures/convergence_ackley_d10.png) and [30](../results/main/figures/convergence_ackley_d30.png), and [Griewank at 10](../results/main/figures/convergence_griewank_d10.png) and [30](../results/main/figures/convergence_griewank_d30.png). The GA’s scores were higher at 30 dimensions on all five functions even with three times the calls. Dimension and budget changed together, so this describes the tested scaling protocol.
+At 30 dimensions, shrinking won all 30 Sphere pairs. It won 17 of 30 Rastrigin pairs (adjusted `p = 0.309`), an inconclusive result. The GA scored higher on all five functions at 30 dimensions, even with three times the calls.
+
+Other convergence plots · [Sphere 10D](../results/main/figures/convergence_sphere_d10.png) · [Rosenbrock 10D](../results/main/figures/convergence_rosenbrock_d10.png) · [Rosenbrock 30D](../results/main/figures/convergence_rosenbrock_d30.png) · [Rastrigin 10D](../results/main/figures/convergence_rastrigin_d10.png) · [Ackley 10D](../results/main/figures/convergence_ackley_d10.png) · [Ackley 30D](../results/main/figures/convergence_ackley_d30.png) · [Griewank 10D](../results/main/figures/convergence_griewank_d10.png) · [Griewank 30D](../results/main/figures/convergence_griewank_d30.png)
 
 ## 4. Sensitivity to the starting mutation step
-
-We compared the default 10% starting scale with half and twice that value. A smaller start might preserve useful coordinates on a smooth problem, while a larger start might help cross barriers on a multimodal one. The final scale was held at 0.01%, with the same linear schedule shape, per-gene mutation probability and other settings. The 30 matching seeds per setting were fresh relative to the main study. The shorter budget limits this to a focused test of starting-scale sensitivity. [Protocol](../experiments/sensitivity.py) · [Raw runs](../results/sensitivity/runs.csv) · [Full summary](../results/sensitivity/summary.csv)
 
 | Function | Median at 5% | Median at 10% | Median at 20% | Adjusted p for 5% vs 10% | Adjusted p for 20% vs 10% |
 |---|---:|---:|---:|---:|---:|
@@ -82,11 +78,13 @@ We compared the default 10% starting scale with half and twice that value. A sma
 | Rosenbrock | 14.5 | 15.4 | 28.7 | 0.897 | 0.897 |
 | Rastrigin | 3.99 | 0.0513 | 0.113 | 0.0000000279 | 0.897 |
 
-On Sphere, 5% won 26 of 30 pairs against 10% and 20% lost all 30. On Rastrigin, 5% lost 29 of 30 pairs, consistent with moves being too local early in a short run. The two larger Rastrigin steps show a trade-off. The default had the lower median, while 20% had the lower mean (0.142 versus 0.498). Their paired result was inconclusive. On Rosenbrock, 5% gave a slightly better median than 10% but a much worse maximum score (2,339 versus 90.9), and neither comparison was conclusive. These differences argue for retaining 10% as the reference setting. The evidence supports function-dependent tuning, with dimension and budget still to be tested. [Paired sensitivity results](../results/sensitivity/paired.csv)
+- **Sphere.** The 5% step had the best median and beat 10% in 26 of 30 pairs. The 20% step lost all 30 pairs against 10%. [Protocol](../experiments/sensitivity.py)
+- **Rosenbrock.** The 5% step had a slightly better median than 10%. Its worst score was higher (2,339 versus 90.9). Both comparisons were inconclusive. [Full summary](../results/sensitivity/summary.csv)
+- **Rastrigin.** The 5% step had the worst median and lost 29 of 30 pairs against 10%. The 20% step had a lower mean than 10% (0.142 versus 0.498). Their paired comparison was inconclusive. [Raw runs](../results/sensitivity/runs.csv) · [Paired sensitivity results](../results/sensitivity/paired.csv)
 
 ## 5. Comparison with published results
 
-We matched the objective, initialisation interval, 30 dimensions and derived objective-call budget for each function. Yao’s population is 100. Their procedure evaluates the initial population and then one new candidate per parent in each generation, giving `100 + 100 × generations` calls. For example, Sphere’s 1,500 generations give **150,100** calls. Each local result below is the mean and sample SD of the shrinking-step GA over 30 runs. The two published columns use the **Mean Best** and **Std Dev** columns for 50 runs under FEP and CEP respectively. [Yao et al., §II steps 1–7, §V-A and Tables I–III](https://www.cse.unr.edu/~sushil/class/gas/papers/EPMadeFaster.pdf#page=2) · [Local published-budget runs](../results/yao/runs.csv) · [All local summary statistics](../results/yao/summary.csv)
+We matched the objectives, initialisation bounds, 30 dimensions and call caps. Yao’s budget is `100 + 100 × generations`. Sphere’s 1,500 generations give **150,100** calls. [Yao et al., §II steps 1–7, §V-A and Tables I–III](https://www.cse.unr.edu/~sushil/class/gas/papers/EPMadeFaster.pdf#page=2)
 
 | Benchmark and published row | Calls | Our GA mean ± SD | Fast EP mean ± SD | Classical EP mean ± SD |
 |---|---:|---:|---:|---:|
@@ -96,13 +94,15 @@ We matched the objective, initialisation interval, 30 dimensions and derived obj
 | Ackley, Table III f10 | 150,100 | 0.140 ± 0.0167 | 0.018 ± 0.0021 | 9.2 ± 2.8 |
 | Griewank, Table III f11 | 200,100 | 0.251 ± 0.0610 | 0.016 ± 0.022 | 0.086 ± 0.12 |
 
-Fast EP returned a lower mean on all five problems. Our GA’s mean was lower than classical EP on Rastrigin and Ackley, and higher on the other three. Sphere shows the difference between the two comparisons. Our decay experiment produced a large gain over the fixed GA, yet at the published budget the shrinking-step GA still finished well above both EP means. The EP methods differ from our GA in mutation-scale control, offspring creation and survivor selection, so the published gap cannot isolate any one operator. Our GA also clips offspring to bounds, while Yao’s method description specifies the initial sampling interval and leaves offspring clipping unspecified. This is a descriptive comparison of endpoints. The publication supplies aggregate values without the individual runs required for a paired test against our scores. [Yao et al., pp. 83–88](https://www.cse.unr.edu/~sushil/class/gas/papers/EPMadeFaster.pdf#page=2)
+The table compares mean best scores and SDs from 30 local runs and 50 published runs. Fast EP had a lower mean on all five problems. The GA had a lower mean than classical EP on Rastrigin and Ackley. [Local published-budget runs](../results/yao/runs.csv) · [All local summary statistics](../results/yao/summary.csv)
+
+The methods differ in mutation and survivor selection. The published aggregates support a descriptive comparison. [Yao et al., pp. 83–88](https://www.cse.unr.edu/~sushil/class/gas/papers/EPMadeFaster.pdf#page=2)
 
 ## 6. Correctness checks and reproduction
 
-The current checkout passed **59 automated tests**. Coverage includes known benchmark optima and hand-calculated points, selection and variation, seeded repeatability, elitism and best-so-far tracking, bounds, budget and target stopping, baseline acceptance, experiment outputs, summary statistics and convergence alignment. The result audit also checked that every configuration in the report has exactly its specified 30 seeds, every run used the stated budget, and each archived summary matched a fresh calculation from the corresponding run CSV. [Test suite](../tests)
+All **59 automated tests** passed. The audit verified the 30 seeds per setting and the call counts. Fresh summaries matched the saved summaries. [Test suite](../tests)
 
-From the repository root in PowerShell, use the [README installation instructions](../README.md#install-and-test), then run the following. The two archived studies are reproduced into a scratch directory inside the virtual environment. The full runs can take substantially longer than the interview demo.
+Follow the [README installation instructions](../README.md#install-and-test), then run these commands from the repository root in PowerShell.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
@@ -115,7 +115,7 @@ From the repository root in PowerShell, use the [README installation instruction
 .\.venv\Scripts\python.exe -m analysis.paired --suite sensitivity --results .venv/reproduced
 ```
 
-The archived raw endpoint data and figures are from commit `9e87240`. The original per-run convergence histories are not in Git. The runner commands regenerate histories and the report commands use those regenerated histories for plotting. The paired analyses can also be regenerated directly from the supplied run CSVs by omitting `--results .venv/reproduced`. The new study and analysis were run with Python 3.14.2, NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2 and matplotlib 3.11.2. The original run environment was not recorded with the archived CSVs. Compare fitness, seeds and call counts when reproducing. Wall-clock timings depend on the machine.
+The runners regenerate histories for the plots. Omit `--results .venv/reproduced` to reproduce the paired tests from the saved CSVs. The sensitivity study and paired analysis used Python 3.14.2, NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2 and matplotlib 3.11.2.
 
 ## References
 
