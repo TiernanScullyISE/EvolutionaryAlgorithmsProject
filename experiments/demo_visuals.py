@@ -42,7 +42,8 @@ TAKEAWAY_NAMES = {
 ORIGIN = (0, 0)
 LANDSCAPE_CUES = {
     "sphere": ("Closer to the star means a lower score.",),
-    "rosenbrock": ("Both marks sit in the valley. Only (1, 1) makes both penalties zero.",),
+    "rosenbrock": ("Both points lie on the dashed valley floor, where the score is just (1 − x)². "
+                   "(0, 0) scores 1. (1, 1) scores 0, the lowest possible score.",),
     "rastrigin": ("A dip can look good locally, with a deeper dip elsewhere.",),
     "ackley": ("A broad outer region surrounds a rippled basin at the centre.",),
     "griewank": ("Ripples create low-scoring dips away from the star.",),
