@@ -230,7 +230,13 @@
           <a href="../yao/runs.csv">Matched local runs</a> · <a href="../../docs/literature_notes.md">Budget calculation</a></p>
       </article>
       <aside class="card reading-notes" aria-label="Reading the literature comparison">
-        <h2>Matched settings</h2>
+        <h2>How the methods search</h2>
+        <ul>
+          <li><strong>EP (evolutionary programming).</strong> Each candidate makes a new version of itself by changing its values at random.</li>
+          <li><strong>Classical EP (CEP).</strong> Uses Gaussian steps, so it tends to search close to the parent.</li>
+          <li><strong>Fast EP (FEP).</strong> Uses Cauchy steps, which make big jumps more likely and can help it escape a local minimum.</li>
+        </ul>
+        <h3>Matched settings</h3>
         <ul>
           <li><strong>Same inputs.</strong> Five functions, 30 inputs each and the same starting ranges.</li>
           <li><strong>Same call budget.</strong> Rastrigin gets 100 initial calls + 5,000 × 100 calls.</li>
@@ -242,7 +248,7 @@
         </ul>
         <h3>Differences and limits</h3>
         <ul>
-          <li><strong>Methods differ.</strong> Fast evolutionary programming (EP) makes long jumps more often than classical EP. Our GA also combines parents.</li>
+          <li><strong>Our GA.</strong> Also combines values from two parents.</li>
           <li><strong>Scores.</strong> The paper reports the last generation’s best. We track the best across the run.</li>
           <li><strong>Limits.</strong> Our GA clips to the bounds. The paper leaves that choice unspecified. We compare reported averages.</li>
         </ul>
