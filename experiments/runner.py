@@ -26,7 +26,7 @@ from benchmarks.functions import BENCHMARKS
 from ga.engine import run_ga
 
 TARGET = 1e-8   # success threshold, same as the GA's target_fitness
-SEEDS = list(range(30))
+SEEDS = list(range(30))   # every method uses seeds 0-29, so run i of one method pairs with run i of another
 
 # Yao et al. (1999) totals: 100 initial + 100 x generations (docs/literature_notes.md)
 YAO_BUDGETS = {
@@ -43,6 +43,7 @@ ALGORITHM_NAMES = ["ga", "ga_fixed", "random_search", "hill_climber"]
 def run_algorithm(name, fn, dim, lower, upper, seed, max_evals, run_to_budget):
     """Run one algorithm by name. ga_fixed is the ablation: same GA, mutation step not decayed."""
     if name in ("ga", "ga_fixed"):
+        # "ga" is ours with the shrinking step, "ga_fixed" is the same GA with it switched off
         settings: dict = {"adaptive_mutation": name == "ga"}
         if run_to_budget:
             settings["target_fitness"] = float("-inf")
@@ -92,6 +93,7 @@ def build_tasks(suite, algorithms, functions, dims, seeds, quick=False):
     tasks = []
     for function in functions:
         for dim in dims:
+            # Every algorithm gets exactly the same number of fitness calls for a given problem
             if suite == "yao":
                 max_evals = YAO_BUDGETS[function]
             else:
@@ -112,6 +114,7 @@ def run_tasks(tasks, workers):
     """Run tasks in parallel. Results come back in task order, so output is deterministic."""
     if workers == 1:
         return [run_task(t) for t in tasks]
+    # Runs are independent, so spread them over all CPU cores. map keeps the original order.
     with ProcessPoolExecutor(max_workers=workers) as pool:
         return list(pool.map(run_task, tasks, chunksize=1))
 
