@@ -11,6 +11,7 @@ from experiments.runner import TARGET, evals_to_target, save
 from ga.engine import run_ga
 
 
+# Only the starting step changes. Seeds 30-59 so these runs are separate from the main study.
 FUNCTIONS = ("sphere", "rosenbrock", "rastrigin")
 STEPS = (0.05, 0.10, 0.20)
 SEEDS = range(30, 60)
@@ -23,6 +24,7 @@ def run_trial(trial):
     problem = BENCHMARKS[function]
     result = run_ga(
         problem["fn"], DIMENSION, problem["lower"], problem["upper"], seed, BUDGET,
+        # -inf target means it never stops early, so every run uses the full budget
         settings={"mutation_step": step, "target_fitness": float("-inf")},
     )
     row = {
@@ -49,6 +51,7 @@ def main():
     if args.workers < 1:
         parser.error("--workers must be at least one")
 
+    # Every combination: 3 functions x 3 steps x 30 seeds = 270 runs
     trials = list(product(FUNCTIONS, STEPS, SEEDS))
     print(f"Running {len(trials)} sensitivity trials with {args.workers} worker(s).", flush=True)
     if args.workers == 1:

@@ -27,6 +27,7 @@ GRID = "#e6e6e6"
 
 
 def load_histories(path):
+    # The best-so-far curves the runner saved, keyed "algorithm|function|dim|seed"
     with gzip.open(path, "rt") as f:
         return json.load(f)
 
@@ -80,6 +81,7 @@ def convergence_plot(histories, runs, function, dim, path, points=200, figsize=(
                            for s in seeds])
         # Floor at a tiny positive value so a perfect 0 can still be drawn on a log axis
         curves = np.maximum(curves, 1e-300)
+        # Median line, with the middle 50% of runs shaded around it
         median = np.nanmedian(curves, axis=0)
         low, high = np.nanpercentile(curves, [25, 75], axis=0)
         style = STYLE[algorithm]

@@ -9,6 +9,7 @@ from scipy.stats import binomtest, wilcoxon
 from analysis.stats import holm, load_runs
 
 
+# (family, method, compared against, test). Holm is applied within each family.
 COMPARISONS = {
     "main": (
         ("baseline", "ga", "random_search", "sign"),
@@ -25,19 +26,23 @@ COMPARISONS = {
 def paired_results(runs, comparisons):
     rows = []
     for (function, dim, budget), group in runs.groupby(["function", "dim", "max_evals"]):
+        # One row per seed, one column per method, so each row is a matched pair
         scores = group.pivot(index="seed", columns="algorithm", values="best_fitness")
         for family, method, reference, test in comparisons:
             pair = scores[[method, reference]]
             if pair.isna().any().any():
                 raise ValueError(f"Incomplete seed pairs for {function}, D={dim}, budget={budget}")
+            # Negative difference means the method scored lower (better) on that seed
             diff = pair[method] - pair[reference]
             wins = int((diff < 0).sum())
             losses = int((diff > 0).sum())
             if wins + losses == 0:
                 p = 1.0
             elif test == "sign":
+                # Sign test: is this many wins out of the pairs more than a coin flip would give?
                 p = binomtest(wins, wins + losses).pvalue
             else:
+                # Signed-rank: like the sign test, but bigger wins count for more
                 p = wilcoxon(diff, zero_method="wilcox", method="auto").pvalue
             rows.append({
                 "family": family, "function": function, "dim": dim, "max_evals": budget,
