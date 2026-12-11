@@ -10,12 +10,14 @@ ALPHA = 0.05
 def load_runs(path):
     """Read runs.csv. evals_to_target is empty when the target was never reached."""
     runs = pd.read_csv(path)
+    # The CSV stores True/False as text, so turn it back into real booleans
     runs["success"] = runs["success"].astype(str) == "True"
     return runs
 
 
 def summary_table(runs):
     """Best, worst, mean, median, std of final fitness, plus success rate, per configuration."""
+    # One row per function, size and method, summarising its 30 runs
     groups = runs.groupby(["function", "dim", "algorithm"])
     table = groups["best_fitness"].agg(
         runs="count", best="min", worst="max", mean="mean", median="median",
@@ -30,10 +32,12 @@ def holm(p_values):
     """Holm-Bonferroni adjusted p-values. Controls the chance of any false 'better than' claim
     across a whole family of tests, which matters when we run dozens of them."""
     p = np.asarray(p_values, dtype=float)
+    # Smallest p first. The smallest gets multiplied by n, the next by n-1, and so on.
     order = np.argsort(p)
     adjusted = np.empty_like(p)
     running_max = 0.0
     for rank, i in enumerate(order):
+        # running_max stops a later p-value ending up smaller than an earlier one
         running_max = max(running_max, (len(p) - rank) * p[i])
         adjusted[i] = min(running_max, 1.0)
     return adjusted
@@ -52,6 +56,7 @@ def compare(runs, algorithm, others):
             b = group.loc[group["algorithm"] == other, "best_fitness"]
             if a.empty or b.empty:
                 continue
+            # Unpaired test from the A1 plan. The paired tests are in analysis/paired.py.
             p = ranksums(a, b).pvalue
             rows.append({
                 "function": function, "dim": dim, "algorithm": algorithm, "versus": other,

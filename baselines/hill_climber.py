@@ -16,9 +16,11 @@ def run_hill_climber(fitness_fn, dim, lower, upper, seed, max_evals):
     history = {"evals": [1], "best": [best_fitness]}
 
     for evaluations in range(2, max_evals + 1):
+        # Nudge every coordinate at once (the GA only nudges about 5% of them)
         candidate = best_x + rng.normal(0.0, sigma, size=dim)
         candidate = np.clip(candidate, lower, upper)
         fitness = float(fitness_fn(candidate))
+        # Strictly better only. Equal or worse moves are thrown away.
         improved = fitness < best_fitness
         if improved:
             best_x, best_fitness = candidate, fitness

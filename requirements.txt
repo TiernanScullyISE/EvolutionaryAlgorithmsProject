@@ -1,5 +1,5 @@
-numpy>=1.26
-scipy>=1.11
-pandas>=2.1
-matplotlib>=3.8
-pytest>=8.0
+numpy>=1.26        # vector maths and the seeded random numbers the GA runs on
+scipy>=1.11        # the stats tests (sign test, Wilcoxon)
+pandas>=2.1        # loading the results CSVs and building summary tables
+matplotlib>=3.8    # convergence graphs, box plots and the animation
+pytest>=8.0        # unit testing framework

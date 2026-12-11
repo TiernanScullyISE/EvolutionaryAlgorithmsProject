@@ -73,6 +73,7 @@ def main(argv=None):
     figures = folder / "figures"
     figures.mkdir(parents=True, exist_ok=True)
 
+    # Raw runs in, summary table out (best, worst, mean, median per method)
     runs = load_runs(folder / "runs.csv")
     summary = summary_table(runs)
     summary.to_csv(folder / "summary.csv", index=False)
@@ -87,6 +88,7 @@ def main(argv=None):
         text += "\n" + yao_markdown(summary)
     (folder / "summary.md").write_text(text)
 
+    # One convergence graph per function and size, and one box plot per size
     histories = load_histories(folder / "histories.json.gz")
     for (function, dim), _ in runs.groupby(["function", "dim"]):
         convergence_plot(histories, runs, function, dim, figures / f"convergence_{function}_d{dim}.png")

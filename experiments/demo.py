@@ -37,6 +37,7 @@ def run_demo_method(function, algorithm, dim):
 
 
 def live_comparison():
+    # A quick live run: one seed, 10D, small budget, so it finishes in a few seconds
     print("LIVE DEMO | 10 dimensions, seed 0, 10,000 objective calls per method")
     print("Final best fitness is the lowest objective value seen. Lower is better.")
     print("The two GAs differ only in whether the Gaussian mutation step shrinks.")
@@ -65,6 +66,7 @@ def landscape_finishes():
 
 
 def saved_benchmark(csv_path):
+    # The real results: medians of the saved 30-run study at 30D
     with csv_path.open(newline="", encoding="utf-8") as file:
         rows = list(csv.DictReader(file))
 
@@ -88,6 +90,7 @@ def saved_benchmark(csv_path):
 
 
 def open_demo(path):
+    # Open the demo page in Edge app mode on Windows, with the default browser as a fallback.
     url = path.as_uri()
     if os.name == "nt":
         program_files = os.environ.get("ProgramFiles(x86)") or os.environ.get("ProgramFiles")
